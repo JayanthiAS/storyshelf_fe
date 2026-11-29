@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthorService, GenreService, SeriesService } from '../../core/services/catalog.service';
 import { BookCardComponent } from '../../shared/components/shared.components';
 import { SpinnerComponent, PaginationComponent, BreadcrumbComponent, EmptyStateComponent } from '../../shared/layout/layout.components';
+import { ReaderReviewsComponent } from '../reviews/reader-reviews.components';
 import { Author, Genre, Series, Book } from '../../core/models/book.model';
 
 @Component({
@@ -138,7 +139,7 @@ export class SeriesListComponent implements OnInit {
 @Component({
   selector: 'app-series-detail',
   standalone: true,
-  imports: [CommonModule, BookCardComponent, SpinnerComponent, BreadcrumbComponent],
+  imports: [CommonModule, BookCardComponent, SpinnerComponent, BreadcrumbComponent, ReaderReviewsComponent],
   template: `
     @if (loading()) { <app-spinner /> } @else if (seriesItem()) {
       <app-breadcrumb [items="[{ label: 'Series', link: '/series' }, { label: seriesItem()!.title }]" />
@@ -146,6 +147,9 @@ export class SeriesListComponent implements OnInit {
       <p>{{ seriesItem()!.description }}</p>
       <div class="row g-3">
         @for (book of books(); track book._id) { <div class="col-md-3"><app-book-card [book]="book" /></div> }
+      </div>
+      <div class="mt-4">
+        <app-reader-reviews targetType="series" [targetId]="seriesItem()!._id" />
       </div>
     }
   `,

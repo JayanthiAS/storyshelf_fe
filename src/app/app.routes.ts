@@ -101,6 +101,7 @@ export const routes: Routes = [
       { path: 'publishers/new', loadComponent: () => import('./features/publisher/admin-publisher.components').then((m) => m.AdminPublisherFormComponent) },
       { path: 'publishers', loadComponent: () => import('./features/publisher/admin-publisher.components').then((m) => m.AdminPublishersComponent) },
       { path: 'reviews', loadComponent: () => import('./features/publisher/admin-review.components').then((m) => m.AdminPublisherReviewsComponent) },
+      { path: 'reader-reviews', loadComponent: () => import('./features/reviews/reader-reviews.components').then((m) => m.StaffReaderReviewsComponent), data: { scope: 'admin' } },
     ],
   },
   {
@@ -112,6 +113,7 @@ export const routes: Routes = [
       { path: 'books/new', loadComponent: () => import('./features/publisher/publisher-books.components').then((m) => m.PublisherBookFormComponent) },
       { path: 'books/:id', loadComponent: () => import('./features/publisher/publisher-books.components').then((m) => m.PublisherBookFormComponent) },
       { path: 'books', loadComponent: () => import('./features/publisher/publisher-books.components').then((m) => m.PublisherBooksComponent) },
+      { path: 'reader-reviews', loadComponent: () => import('./features/reviews/reader-reviews.components').then((m) => m.StaffReaderReviewsComponent), data: { scope: 'publisher' } },
       { path: 'notifications', loadComponent: () => import('./features/publisher/publisher-notifications.components').then((m) => m.PublisherNotificationsComponent) },
       { path: 'team', loadComponent: () => import('./features/publisher/publisher-team.components').then((m) => m.PublisherTeamComponent) },
       { path: 'settings', loadComponent: () => import('./features/publisher/publisher.components').then((m) => m.PublisherSettingsComponent) },

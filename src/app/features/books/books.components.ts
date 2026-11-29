@@ -8,6 +8,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { SubscriptionService } from '../../core/services/subscription.service';
 import { BookCardComponent } from '../../shared/components/shared.components';
 import { GuruCardComponent, SpinnerComponent, PaginationComponent, BreadcrumbComponent, EmptyStateComponent } from '../../shared/layout/layout.components';
+import { ReaderReviewsComponent } from '../reviews/reader-reviews.components';
 import { Book } from '../../core/models/book.model';
 import { formatDate, getAuthorName, hasLockedBookAccess, isFutureDate, resolveUploadUrl } from '../../core/utils/helpers';
 import { SearchService } from '../../core/services/domain.service';
@@ -79,7 +80,7 @@ export class BookListComponent implements OnInit {
 @Component({
   selector: 'app-book-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink, GuruCardComponent, SpinnerComponent, BreadcrumbComponent],
+  imports: [CommonModule, RouterLink, GuruCardComponent, SpinnerComponent, BreadcrumbComponent, ReaderReviewsComponent],
   template: `
     @if (loading()) { <app-spinner /> } @else if (book()) {
       <app-breadcrumb [items="[{ label: 'Books', link: '/books' }, { label: book()!.title }]" />
@@ -126,6 +127,9 @@ export class BookListComponent implements OnInit {
             }
           </div>
         </div>
+      </div>
+      <div class="mt-4">
+        <app-reader-reviews targetType="book" [targetId]="book()!._id" />
       </div>
     }
   `,

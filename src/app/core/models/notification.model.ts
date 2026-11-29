@@ -11,6 +11,9 @@ export interface Notification {
     genreId?: string;
     authorId?: string;
     planId?: string;
+    reviewId?: string;
+    targetType?: string;
+    targetId?: string;
   };
   isRead: boolean;
   createdAt: string;

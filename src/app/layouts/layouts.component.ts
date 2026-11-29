@@ -146,6 +146,7 @@ export class AdminLayoutComponent {
     { label: 'Notifications', route: '/admin/notifications', icon: 'icofont icofont-notification' },
     { label: 'Publishers', route: '/admin/publishers', icon: 'icofont icofont-building' },
     { label: 'Reviews', route: '/admin/reviews', icon: 'icofont icofont-check' },
+    { label: 'Reader reviews', route: '/admin/reader-reviews', icon: 'icofont icofont-comment' },
   ];
 
   toggleSidebar(): void {
@@ -210,6 +211,7 @@ export class PublisherLayoutComponent implements OnInit, OnDestroy {
   menuItems: AdminMenuItem[] = [
     { label: 'Home', route: '/publisher', icon: 'icofont icofont-home' },
     { label: 'Books', route: '/publisher/books', icon: 'icofont icofont-book' },
+    { label: 'Reader reviews', route: '/publisher/reader-reviews', icon: 'icofont icofont-comment' },
     { label: 'Notifications', route: '/publisher/notifications', icon: 'icofont icofont-notification' },
     { label: 'Team', route: '/publisher/team', icon: 'icofont icofont-users-social' },
     { label: 'House settings', route: '/publisher/settings', icon: 'icofont icofont-building' },

@@ -326,6 +326,15 @@ export class NotificationsPageComponent implements OnInit {
       this.setRead(n._id, true);
       this.service.markRead(n._id).subscribe({ error: () => this.setRead(n._id, false) });
     }
+    const targetId = n.metadata?.targetId;
+    if (n.metadata?.targetType === 'series' && targetId) {
+      this.router.navigate(['/series', targetId]);
+      return;
+    }
+    if (n.metadata?.targetType === 'book' && targetId) {
+      this.router.navigate(['/books', targetId]);
+      return;
+    }
     const bookId = n.metadata?.bookId;
     if (bookId) this.router.navigate(['/books', bookId]);
   }

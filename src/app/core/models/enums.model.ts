@@ -31,6 +31,7 @@ export enum NotificationType {
   Subscription = 'subscription',
   Release = 'release',
   Publisher = 'publisher',
+  ReviewReply = 'review_reply',
 }
 
 export type ApiErrorCode =
