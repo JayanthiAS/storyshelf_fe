@@ -25,9 +25,13 @@ export interface ApiPaginatedPayload<T> {
   meta: PaginationMeta;
 }
 
-export interface QueryParams {
+/** Shared page and limit query params. Other query param types should extend this. */
+export interface PaginationParams {
   page?: number;
   limit?: number;
+}
+
+export interface QueryParams extends PaginationParams {
   sort?: string;
   search?: string;
   [key: string]: string | number | boolean | undefined;
