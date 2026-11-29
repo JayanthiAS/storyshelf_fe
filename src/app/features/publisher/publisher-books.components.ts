@@ -107,17 +107,23 @@ export class PublisherBooksComponent implements OnInit {
           </div>
           <div class="row">
             <div class="col-md-6 mb-3">
-              <label class="form-label">Existing house author</label>
+              <label class="form-label">Author</label>
               <select class="form-select" formControlName="authorId">
-                <option value="">Create a new author instead</option>
+                <option value="">Select an existing author</option>
                 @for (author of authors(); track author._id) {
                   <option [value]="author._id">{{ author.name }}</option>
                 }
               </select>
+              <div class="form-text">Authors are shared. Pick the existing name instead of adding it again.</div>
             </div>
             <div class="col-md-6 mb-3">
               <label class="form-label">New author name</label>
               <input class="form-control" formControlName="authorName" [attr.disabled]="form.controls.authorId.value ? '' : null" />
+              @if (typedAuthorMatch()) {
+                <div class="form-text">{{ typedAuthorMatch() }} already exists and will be used.</div>
+              } @else {
+                <div class="form-text">Use this only when the author is not in the list. A matching name reuses the existing author.</div>
+              }
             </div>
           </div>
           <div class="mb-3">
@@ -280,8 +286,11 @@ export class PublisherBookFormComponent implements OnInit {
       isbn: value.isbn?.trim() || '',
       genreIds: this.selectedGenres(),
     };
+    const typedName = value.authorName?.trim() ?? '';
+    const matched = !value.authorId && typedName ? this.matchingAuthor(typedName) : undefined;
     if (value.authorId) body['authorId'] = value.authorId;
-    else if (value.authorName?.trim()) body['authorName'] = value.authorName.trim();
+    else if (matched) body['authorId'] = matched._id;
+    else if (typedName) body['authorName'] = typedName;
     const current = this.book();
     if (current) {
       body['version'] = current.version;
@@ -298,10 +307,13 @@ export class PublisherBookFormComponent implements OnInit {
       next: (book) => {
         this.coverFile = null;
         this.bookFile = null;
-        this.applyBook(book);
-        this.saving.set(false);
-        this.toast.success(submitAfter ? 'Submitted for review' : 'Draft saved');
-        if (!current) this.router.navigate(['/publisher/books', book._id]);
+        this.booksApi.authors().subscribe({
+          next: (authors) => {
+            this.authors.set(authors);
+            this.finishSave(book, current, submitAfter);
+          },
+          error: () => this.finishSave(book, current, submitAfter),
+        });
       },
       error: (e) => {
         this.error.set(e.error?.message || 'Could not save this book');
@@ -342,6 +354,27 @@ export class PublisherBookFormComponent implements OnInit {
         this.saving.set(false);
       },
     });
+  }
+
+  typedAuthorMatch(): string {
+    if (this.form.controls.authorId.value) return '';
+    const typed = this.form.controls.authorName.value?.trim() ?? '';
+    return this.matchingAuthor(typed)?.name ?? '';
+  }
+
+  private matchingAuthor(name: string): PublisherAuthor | undefined {
+    const key = name.replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+    if (!key) return undefined;
+    return this.authors().find(
+      (author) => author.name.replace(/\s+/g, ' ').trim().toLocaleLowerCase() === key,
+    );
+  }
+
+  private finishSave(book: PublisherBook, current: PublisherBook | null, submitAfter: boolean): void {
+    this.applyBook(book);
+    this.saving.set(false);
+    this.toast.success(submitAfter ? 'Submitted for review' : 'Draft saved');
+    if (!current) this.router.navigate(['/publisher/books', book._id]);
   }
 
   private applyBook(book: PublisherBook): void {

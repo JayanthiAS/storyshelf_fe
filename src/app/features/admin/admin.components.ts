@@ -723,9 +723,15 @@ export class AdminTaxonomyComponent implements OnInit, OnDestroy {
     if (this.type === 'authors') {
       this.authorService.create(v as never).subscribe({
         next: (created) => {
+          const createdId = getEntityId(created);
+          const alreadyListed = this.items().some((item) => this.getItemId(item) === createdId);
+          this.form.reset();
+          if (alreadyListed) {
+            this.toast.success('That author already exists, so the existing record was kept');
+            return;
+          }
           this.toast.success('Created');
           this.items.update((list) => [...list, created as unknown as Record<string, unknown>]);
-          this.form.reset();
         },
       });
     } else if (this.type === 'genres') {
