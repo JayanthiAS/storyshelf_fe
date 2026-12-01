@@ -193,6 +193,7 @@ export class SubscriptionCancelComponent {}
               <div class="mb-3"><label class="form-label">First Name</label><input class="form-control" formControlName="firstName" /></div>
               <div class="mb-3"><label class="form-label">Last Name</label><input class="form-control" formControlName="lastName" /></div>
               <div class="mb-3"><label class="form-label">New Password</label><input type="password" class="form-control" formControlName="password" placeholder="Leave blank to keep" /></div>
+              <div class="mb-3"><label class="form-label">Current Password</label><input type="password" class="form-control" formControlName="currentPassword" placeholder="Required to change password" /></div>
               <button class="btn btn-primary">Save</button>
             </form>
           </app-guru-card>
@@ -234,7 +235,7 @@ export class AccountComponent implements OnInit {
   subscription = signal<(SubscriptionMeResponse & { plan: SubscriptionPlan }) | null>(null);
   subStatus = signal('');
   formatDate = formatDate;
-  profileForm = this.fb.group({ firstName: [''], lastName: [''], password: [''] });
+  profileForm = this.fb.group({ firstName: [''], lastName: [''], password: [''], currentPassword: [''] });
 
   ngOnInit(): void {
     this.userService.getMe().subscribe((u) => this.profileForm.patchValue({ firstName: u.firstName, lastName: u.lastName }));
@@ -248,8 +249,18 @@ export class AccountComponent implements OnInit {
   saveProfile(): void {
     const v = this.profileForm.getRawValue();
     const dto: Record<string, string> = { firstName: v.firstName!, lastName: v.lastName! };
-    if (v.password) dto['password'] = v.password;
-    this.userService.updateMe(dto).subscribe(() => this.toast.success('Profile updated'));
+    if (v.password) {
+      if (!v.currentPassword) {
+        this.toast.error('Enter your current password to set a new one');
+        return;
+      }
+      dto['password'] = v.password;
+      dto['currentPassword'] = v.currentPassword;
+    }
+    this.userService.updateMe(dto).subscribe({
+      next: () => this.toast.success('Profile updated'),
+      error: (e) => this.toast.error(e.error?.message || 'Could not update profile'),
+    });
   }
 
   openPortal(): void {

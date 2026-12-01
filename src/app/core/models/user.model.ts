@@ -55,6 +55,7 @@ export interface UpdateProfileDto {
   firstName?: string;
   lastName?: string;
   password?: string;
+  currentPassword?: string;
 }
 
 export interface JwtPayload {

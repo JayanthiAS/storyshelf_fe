@@ -7,6 +7,13 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { environment } from '../../../environments/environment';
 
+function sameAppPath(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) {
+    return null;
+  }
+  return value;
+}
+
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -52,7 +59,7 @@ export class LoginComponent {
     this.error.set('');
     this.auth.login(this.form.getRawValue() as { email: string; password: string }).subscribe({
       next: () => {
-        const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
+        const returnUrl = sameAppPath(this.route.snapshot.queryParams['returnUrl']) ?? '/';
         this.router.navigateByUrl(returnUrl);
       },
       error: (e) => {
@@ -67,8 +74,8 @@ export class LoginComponent {
     this.error.set('');
     this.auth.loginAsGuest().subscribe({
       next: () => {
-        const returnUrl = String(this.route.snapshot.queryParams['returnUrl'] || '');
-        this.router.navigateByUrl(returnUrl.includes('/read') ? returnUrl : '/');
+        const returnUrl = sameAppPath(this.route.snapshot.queryParams['returnUrl']);
+        this.router.navigateByUrl(returnUrl?.includes('/read') ? returnUrl : '/');
       },
       error: () => {
         this.error.set('Unable to start a guest session');
@@ -163,7 +170,7 @@ export class RegisterComponent {
       <h3 class="text-c-blue mb-3">Verify Email</h3>
       <p class="text-muted">Enter the 6-digit code sent to {{ email }}</p>
       <form [formGroup]="form" (ngSubmit)="submit()">
-        <div class="mb-3"><input class="form-control text-center fs-4" formControlName="code" maxlength="6" placeholder="123456" /></div>
+        <div class="mb-3"><input class="form-control text-center fs-4" formControlName="code" maxlength="6" placeholder="6-digit code" /></div>
         @if (error()) { <div class="alert alert-danger">{{ error() }}</div> }
         <button class="btn btn-primary w-100" [disabled]="loading()">Verify</button>
       </form>
