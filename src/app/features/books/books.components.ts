@@ -97,6 +97,9 @@ export class BookListComponent implements OnInit {
             <span class="badge bg-secondary">{{ book()!.status }}</span>
           </div>
           <p>{{ book()!.description }}</p>
+          @if (book()!.isLocked && hasUnlock() && accessLabel()) {
+            <p class="text-muted">{{ accessLabel() }}</p>
+          }
           @if (preview()) {
             <app-guru-card title="Preview">
               <p class="fst-italic">{{ preview() }}</p>
@@ -147,6 +150,7 @@ export class BookDetailComponent implements OnInit {
   liked = signal(false);
   accessError = signal('');
   hasUnlock = signal(false);
+  accessLabel = signal('');
   subscriptionChecked = signal(false);
   formatDate = formatDate;
   getAuthorName = getAuthorName;
@@ -195,6 +199,7 @@ export class BookDetailComponent implements OnInit {
       this.subscriptionService.getMySubscription().subscribe({
         next: (sub) => {
           this.hasUnlock.set(hasLockedBookAccess(sub));
+          this.accessLabel.set(sub.access?.label ?? '');
           this.subscriptionChecked.set(true);
           const b = this.book();
           if (b) this.evaluateAccess(b);

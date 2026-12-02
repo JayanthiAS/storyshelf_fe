@@ -183,7 +183,17 @@ export class SubscriptionCancelComponent {}
   template: `
     <h2 class="mb-4">My Account</h2>
     @if (loading()) { <app-spinner /> } @else {
-      @if (subStatus() === 'past_due') {
+      @if (subscription()?.access?.kind === 'grace') {
+        <div class="alert alert-warning">
+          Payment past due. {{ subscription()!.access!.label }}
+          <button class="btn btn-sm btn-warning ms-2" (click)="openPortal()">Update Payment</button>
+        </div>
+      } @else if (subscription()?.access?.kind === 'expired') {
+        <div class="alert alert-warning">
+          {{ subscription()!.access!.label }}
+          <a routerLink="/pricing" class="btn btn-sm btn-warning ms-2">Change Plan</a>
+        </div>
+      } @else if (subStatus() === 'past_due') {
         <div class="alert alert-warning">Payment past due. <button class="btn btn-sm btn-warning ms-2" (click)="openPortal()">Update Payment</button></div>
       }
       <div class="row">
@@ -202,13 +212,17 @@ export class SubscriptionCancelComponent {}
           <app-guru-card title="Subscription">
             @if (subscription()) {
               <p><strong>{{ subscription()!.plan.name }}</strong> — {{ subscription()!.subscription.status }}</p>
-              @if (subscription()!.subscription.currentPeriodEnd) {
+              @if (subscription()!.access?.label) {
+                <p class="text-muted">{{ subscription()!.access!.label }}</p>
+              } @else if (subscription()!.subscription.currentPeriodEnd) {
                 <p class="text-muted">Renews: {{ formatDate(subscription()!.subscription.currentPeriodEnd) }}</p>
               }
               <div class="d-flex gap-2 flex-wrap">
                 <a routerLink="/pricing" class="btn btn-outline-primary btn-sm">Change Plan</a>
                 @if (!subscription()!.plan.isDefault) {
                   <button class="btn btn-outline-secondary btn-sm" (click)="openPortal()">Billing Portal</button>
+                }
+                @if (canCancel()) {
                   <button class="btn btn-outline-danger btn-sm" (click)="cancelSub()">Cancel</button>
                 }
               </div>
@@ -267,9 +281,24 @@ export class AccountComponent implements OnInit {
     this.subService.portal().subscribe((r) => { window.location.href = r.url; });
   }
 
+  canCancel(): boolean {
+    const current = this.subscription();
+    if (!current || current.plan.isDefault || current.plan.interval === 'lifetime') return false;
+    if (current.subscription.cancelAtPeriodEnd || current.access?.kind === 'ending') return false;
+    return current.subscription.status === 'active';
+  }
+
   cancelSub(): void {
     if (confirm('Cancel at end of billing period?')) {
-      this.subService.cancel().subscribe(() => this.toast.success('Subscription cancelled'));
+      this.subService.cancel().subscribe({
+        next: () => {
+          this.toast.success('Subscription will cancel at the end of the billing period');
+          this.subService.getMySubscription().subscribe((r) => {
+            this.subscription.set(r as never);
+            this.subStatus.set(r.subscription.status);
+          });
+        },
+      });
     }
   }
 

@@ -782,7 +782,7 @@ export class AdminTaxonomyComponent implements OnInit, OnDestroy {
             <div class="mb-3"><label class="form-label">Price</label><input type="number" step="0.01" class="form-control" formControlName="price" /></div>
             <div class="mb-3"><label class="form-label">Interval</label>
               <select class="form-select" formControlName="interval">
-                <option value="free">Free</option><option value="month">Month</option><option value="year">Year</option>
+                <option value="free">Free</option><option value="month">Month</option><option value="year">Year</option><option value="lifetime">Lifetime</option>
               </select>
             </div>
             <div class="mb-3 form-check"><input type="checkbox" class="form-check-input" formControlName="unlocksLockedBooks" id="unlock" /><label for="unlock">Unlocks locked books</label></div>
@@ -952,14 +952,14 @@ export class AdminPlansComponent implements OnInit {
     <h2 class="mb-4">Subscriptions</h2>
     <app-guru-card>
       <table class="table table-hover">
-        <thead><tr><th>User</th><th>Plan</th><th>Status</th><th>Period End</th></tr></thead>
+        <thead><tr><th>User</th><th>Plan</th><th>Status</th><th>Access</th></tr></thead>
         <tbody>
           @for (s of subs(); track s._id) {
             <tr>
               <td>{{ getUserLabel(s.userId) }}</td>
               <td>{{ getPlanName(s.planId) }}</td>
               <td><span class="badge bg-secondary">{{ s.status }}</span></td>
-              <td>{{ formatDate(s.currentPeriodEnd) }}</td>
+              <td>{{ accessEndLabel(s) }}</td>
             </tr>
           } @empty {
             <tr><td colspan="4" class="text-center text-muted py-4">No subscriptions found</td></tr>
@@ -976,6 +976,16 @@ export class AdminSubscriptionsComponent implements OnInit {
   getUserLabel = getUserLabel;
   getPlanName = getPlanName;
   ngOnInit(): void { this.service.adminListSubscriptions().subscribe((r) => this.subs.set(r.items)); }
+  accessEndLabel(subscription: Subscription): string {
+    if (subscription.status === 'past_due' && subscription.graceUntil) {
+      return `Grace until ${formatDate(subscription.graceUntil)}`;
+    }
+    const plan = subscription.planId;
+    if (plan && typeof plan !== 'string' && plan.interval === PlanInterval.Lifetime) {
+      return 'Lifetime';
+    }
+    return formatDate(subscription.currentPeriodEnd);
+  }
 }
 
 @Component({

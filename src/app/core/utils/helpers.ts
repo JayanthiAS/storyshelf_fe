@@ -1,7 +1,9 @@
 import { QueryParams } from '../models/api.model';
 import { SubscriptionMeResponse } from '../models/subscription.model';
-import { SubscriptionStatus } from '../models/enums.model';
+import { PlanInterval, SubscriptionStatus } from '../models/enums.model';
 import { environment } from '../../../environments/environment';
+
+const ACCESS_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
 
 export function buildQueryParams(params?: QueryParams): Record<string, string> {
   if (!params) return {};
@@ -14,12 +16,25 @@ export function buildQueryParams(params?: QueryParams): Record<string, string> {
   return result;
 }
 
-export function hasLockedBookAccess(sub?: SubscriptionMeResponse | null): boolean {
-  if (!sub) return false;
-  return (
-    sub.subscription.status === SubscriptionStatus.Active &&
-    sub.plan.unlocksLockedBooks === true
-  );
+export function hasLockedBookAccess(
+  sub?: SubscriptionMeResponse | null,
+  now = new Date(),
+): boolean {
+  if (!sub?.plan.unlocksLockedBooks) return false;
+  if (sub.access) return sub.access.hasAccess;
+  if (sub.plan.interval === PlanInterval.Free) return false;
+  if (sub.plan.interval === PlanInterval.Lifetime) {
+    return sub.subscription.status === SubscriptionStatus.Active;
+  }
+  if (sub.subscription.status === SubscriptionStatus.PastDue) {
+    return !!sub.subscription.graceUntil && new Date(sub.subscription.graceUntil) > now;
+  }
+  if (sub.subscription.status !== SubscriptionStatus.Active) return false;
+  if (!sub.subscription.currentPeriodEnd) return true;
+  const periodEnd = new Date(sub.subscription.currentPeriodEnd);
+  if (periodEnd > now) return true;
+  if (sub.subscription.cancelAtPeriodEnd) return false;
+  return now.getTime() - periodEnd.getTime() < ACCESS_GRACE_MS;
 }
 
 export function resolveUploadUrl(path?: string): string {
