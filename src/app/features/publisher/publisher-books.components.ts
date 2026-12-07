@@ -6,7 +6,8 @@ import { forkJoin, of, switchMap } from 'rxjs';
 import { GenreService } from '../../core/services/catalog.service';
 import { PublisherBookService, PublisherService } from '../../core/services/publisher.service';
 import { Genre } from '../../core/models/book.model';
-import { PublisherAuthor, PublisherBook } from '../../core/models/publisher.model';
+import { PublisherAuthor, PublisherBook, PublisherBookStats } from '../../core/models/publisher.model';
+import { BookHistoryComponent } from '../books/book-history.component';
 import { GuruCardComponent, SpinnerComponent, EmptyStateComponent } from '../../shared/layout/layout.components';
 import { ToastService } from '../../shared/services/toast.service';
 import { BOOK_FILE_TYPES, IMAGE_FILE_TYPES, formatBytes, validateUploadFile } from '../../core/utils/helpers';
@@ -46,12 +47,15 @@ function canEditBook(book: PublisherBook): boolean {
     } @else {
       <app-guru-card title="Your catalog">
         <table class="table mb-0">
-          <thead><tr><th>Title</th><th>Status</th><th>File</th></tr></thead>
+          <thead><tr><th>Title</th><th>Status</th><th>Readers</th><th>Opens</th><th>Completion</th><th>File</th></tr></thead>
           <tbody>
             @for (book of books(); track book._id) {
               <tr>
                 <td><a [routerLink]="['/publisher/books', book._id]">{{ book.title }}</a></td>
                 <td>{{ label(book) }}</td>
+                <td>{{ stat(book._id)?.readers ?? 0 }}</td>
+                <td>{{ stat(book._id)?.opens ?? 0 }}</td>
+                <td>{{ completion(book._id) }}</td>
                 <td>{{ book.fileSizeBytes ? formatBytes(book.fileSizeBytes) : 'No file' }}</td>
               </tr>
             }
@@ -65,6 +69,7 @@ export class PublisherBooksComponent implements OnInit {
   private booksApi = inject(PublisherBookService);
   loading = signal(true);
   books = signal<PublisherBook[]>([]);
+  stats = signal<Record<string, PublisherBookStats>>({});
   label = bookStatusLabel;
   formatBytes = formatBytes;
 
@@ -76,13 +81,30 @@ export class PublisherBooksComponent implements OnInit {
       },
       error: () => this.loading.set(false),
     });
+    this.booksApi.stats().subscribe({
+      next: (stats) => {
+        const byId: Record<string, PublisherBookStats> = {};
+        for (const book of stats.books) byId[String(book.bookId)] = book;
+        this.stats.set(byId);
+      },
+      error: () => this.stats.set({}),
+    });
+  }
+
+  stat(id: string): PublisherBookStats | undefined {
+    return this.stats()[id];
+  }
+
+  completion(id: string): string {
+    const value = this.stat(id)?.averageCompletionPercent;
+    return value === null || value === undefined ? 'Not measured' : `${value}%`;
   }
 }
 
 @Component({
   selector: 'app-publisher-book-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, GuruCardComponent, SpinnerComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, GuruCardComponent, SpinnerComponent, BookHistoryComponent],
   template: `
     <a routerLink="/publisher/books" class="small">Back to books</a>
     @if (loading()) { <app-spinner /> } @else {
@@ -188,6 +210,16 @@ export class PublisherBooksComponent implements OnInit {
           }
         </form>
       </app-guru-card>
+      @if (book()) {
+        <div class="row g-3 mt-1">
+          <div class="col-md-4"><app-guru-card title="Readers"><strong>{{ bookStats()?.readers ?? 0 }}</strong></app-guru-card></div>
+          <div class="col-md-4"><app-guru-card title="Opens"><strong>{{ bookStats()?.opens ?? 0 }}</strong></app-guru-card></div>
+          <div class="col-md-4"><app-guru-card title="Completion"><strong>{{ bookStats()?.averageCompletionPercent === null || bookStats()?.averageCompletionPercent === undefined ? 'Not measured' : bookStats()!.averageCompletionPercent + '%' }}</strong></app-guru-card></div>
+        </div>
+        <div class="mt-3">
+          <app-book-history [bookId]="book()!._id" scope="publisher" />
+        </div>
+      }
     }
   `,
 })
@@ -203,6 +235,7 @@ export class PublisherBookFormComponent implements OnInit {
   saving = signal(false);
   error = signal('');
   book = signal<PublisherBook | null>(null);
+  bookStats = signal<PublisherBookStats | null>(null);
   authors = signal<PublisherAuthor[]>([]);
   genres = signal<Genre[]>([]);
   selectedGenres = signal<string[]>([]);
@@ -379,6 +412,10 @@ export class PublisherBookFormComponent implements OnInit {
 
   private applyBook(book: PublisherBook): void {
     this.book.set(book);
+    this.booksApi.bookStats(book._id).subscribe({
+      next: (stats) => this.bookStats.set(stats),
+      error: () => this.bookStats.set(null),
+    });
     this.selectedGenres.set(book.genreIds.map((genre) => refId(genre)));
     this.form.patchValue({
       title: book.title,

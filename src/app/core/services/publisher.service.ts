@@ -9,6 +9,9 @@ import {
   PublisherInvitePreview,
   PublisherSession,
   PublisherStaffList,
+  PublisherHouseStats,
+  PublisherBookStats,
+  BookRevisionRow,
 } from '../models/publisher.model';
 
 @Injectable({ providedIn: 'root' })
@@ -140,6 +143,22 @@ export class PublisherBookService {
 
   authors() {
     return this.api.get<PublisherAuthor[]>('/publisher/authors');
+  }
+
+  stats() {
+    return this.api.get<PublisherHouseStats>('/publisher/stats');
+  }
+
+  bookStats(id: string) {
+    return this.api.get<PublisherBookStats>(`/publisher/books/${id}/stats`);
+  }
+
+  revisions(id: string) {
+    return this.api.get<BookRevisionRow[]>(`/publisher/books/${id}/revisions`);
+  }
+
+  revisionFile(bookId: string, revisionId: string) {
+    return this.api.getBlob(`/publisher/books/${bookId}/revisions/${revisionId}/file`);
   }
 
   reviews() {

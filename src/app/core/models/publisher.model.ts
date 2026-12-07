@@ -130,3 +130,37 @@ export interface PublisherStaffList {
   members: PublisherStaffMember[];
   invites: PublisherStaffInvite[];
 }
+
+export interface PublisherBookStats {
+  bookId: string;
+  title: string;
+  readers: number;
+  opens: number;
+  minutes: number;
+  averageCompletionPercent: number | null;
+  status: string;
+  submissionStatus: string | null;
+}
+
+export interface PublisherHouseStats {
+  booksBySubmissionStatus: Record<string, number>;
+  publishedLive: number;
+  takenDown: number;
+  readers: number;
+  opens: number;
+  averageCompletionPercent: number | null;
+  books: PublisherBookStats[];
+}
+
+export interface BookRevisionRow {
+  _id: string;
+  revision: number;
+  changeKind: string;
+  source: string;
+  createdAt: string;
+  actorEmail: string;
+  authorName: string;
+  title: string;
+  hasFile: boolean;
+  version: number;
+}

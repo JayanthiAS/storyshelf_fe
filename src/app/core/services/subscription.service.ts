@@ -32,8 +32,11 @@ export class SubscriptionService {
     return this.api.get<SubscriptionMeResponse>('/subscriptions/me');
   }
 
-  checkout(planId: string): Observable<CheckoutResponse> {
-    return this.api.post<CheckoutResponse>('/subscriptions/checkout', { planId });
+  checkout(planId: string, code?: string): Observable<CheckoutResponse> {
+    return this.api.post<CheckoutResponse>('/subscriptions/checkout', {
+      planId,
+      ...(code ? { code } : {}),
+    });
   }
 
   portal(): Observable<PortalResponse> {

@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { BookService, GenreService } from '../../core/services/catalog.service';
+import { CollectionService, BookCollection } from '../../core/services/collection.service';
 import { BookCardComponent } from '../../shared/components/shared.components';
 import { SpinnerComponent } from '../../shared/layout/layout.components';
 import { Book } from '../../core/models/book.model';
@@ -32,6 +33,25 @@ import { Genre } from '../../core/models/book.model';
           } @empty { <p class="text-muted">No featured books yet.</p> }
         </div>
       </section>
+
+      @if (collections().length) {
+        <section class="mb-5">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4>Collections</h4>
+            <a routerLink="/collections" class="btn btn-link">View all</a>
+          </div>
+          <div class="row g-3">
+            @for (collection of collections(); track collection._id) {
+              <div class="col-md-3">
+                <a class="card text-decoration-none text-dark p-3 h-100" [routerLink]="['/collections', collection.slug]">
+                  <h6>{{ collection.title }}</h6>
+                  <small class="text-muted">{{ collection.description }}</small>
+                </a>
+              </div>
+            }
+          </div>
+        </section>
+      }
 
       <section class="mb-5">
         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -74,17 +94,23 @@ import { Genre } from '../../core/models/book.model';
 export class HomeComponent implements OnInit {
   private bookService = inject(BookService);
   private genreService = inject(GenreService);
+  private collectionsApi = inject(CollectionService);
   loading = signal(true);
   featured = signal<Book[]>([]);
   recentlyAdded = signal<Book[]>([]);
   newReleases = signal<Book[]>([]);
   genres = signal<Genre[]>([]);
+  collections = signal<BookCollection[]>([]);
 
   ngOnInit(): void {
     this.bookService.featured({ limit: 6 }).subscribe((r) => this.featured.set(r.items));
     this.bookService.recentlyAdded({ limit: 6 }).subscribe((r) => this.recentlyAdded.set(r.items));
     this.bookService.list({ limit: 6, sort: '-releaseDate' }).subscribe((r) => this.newReleases.set(r.items));
     this.genreService.list({ limit: 8 }).subscribe((r) => { this.genres.set(r.items); this.loading.set(false); });
+    this.collectionsApi.listPublic().subscribe({
+      next: (collections) => this.collections.set(collections.slice(0, 4)),
+      error: () => this.collections.set([]),
+    });
   }
 }
 

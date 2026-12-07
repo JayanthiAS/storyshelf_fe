@@ -10,6 +10,37 @@
   --ss-muted: #78909c;
 }
 
+.reader-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  z-index: 2;
+  text-size-adjust: none;
+}
+
+.reader-text-layer span {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+}
+
+.reader-text-layer ::selection {
+  background: rgba(255, 193, 7, 0.45);
+}
+
+.reader-text-layer mark.reader-highlight {
+  background: rgba(255, 193, 7, 0.55);
+  color: transparent;
+}
+
+.reader-highlight-save {
+  position: fixed;
+  z-index: 30;
+}
+
 body {
   font-family: 'Open Sans', sans-serif;
   background: #f4f7fa;

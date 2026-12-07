@@ -12,6 +12,9 @@ import {
   Notification,
   ReadingProgress,
   ReadingSessionDto,
+  DailyReadingStats,
+  ReaderBadge,
+  ReadingStats,
   RecentActivity,
 } from '../models/notification.model';
 import { UpdateProfileDto, User } from '../models/user.model';
@@ -112,6 +115,18 @@ export class ReadingService {
 
   getHistory(params?: QueryParams): Observable<PaginatedData<Book>> {
     return this.api.getPaginated<Book>('/reading/history', params);
+  }
+
+  getStats(): Observable<ReadingStats> {
+    return this.api.get<ReadingStats>('/reading/stats');
+  }
+
+  getDailyStats(): Observable<DailyReadingStats> {
+    return this.api.get<DailyReadingStats>('/reading/stats/daily');
+  }
+
+  getBadges(): Observable<ReaderBadge[]> {
+    return this.api.get<ReaderBadge[]>('/reading/badges');
   }
 }
 

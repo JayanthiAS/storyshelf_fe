@@ -13,6 +13,7 @@ import {
   Series,
   UpdateBookDto,
 } from '../models/book.model';
+import { BookRevisionRow } from '../models/publisher.model';
 
 @Injectable({ providedIn: 'root' })
 export class BookService {
@@ -88,6 +89,14 @@ export class BookService {
 
   deleteFile(id: string): Observable<void> {
     return this.api.delete<void>(`/admin/books/${id}/file`);
+  }
+
+  revisions(id: string) {
+    return this.api.get<BookRevisionRow[]>(`/admin/books/${id}/revisions`);
+  }
+
+  revisionFile(bookId: string, revisionId: string) {
+    return this.api.getBlob(`/admin/books/${bookId}/revisions/${revisionId}/file`);
   }
 }
 

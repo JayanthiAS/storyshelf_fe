@@ -4,7 +4,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthShellComponent } from '../../layouts/layouts.component';
 import { AuthService } from '../../core/auth/auth.service';
-import { PublisherService } from '../../core/services/publisher.service';
+import { PublisherBookService, PublisherService } from '../../core/services/publisher.service';
+import { PublisherHouseStats } from '../../core/models/publisher.model';
 import { PublisherInvitePreview, PublisherSession } from '../../core/models/publisher.model';
 import { GuruCardComponent, SpinnerComponent } from '../../shared/layout/layout.components';
 import { ToastService } from '../../shared/services/toast.service';
@@ -281,6 +282,17 @@ export class PublisherResetPasswordComponent {
             <a routerLink="/publisher/books" class="btn btn-sm btn-outline-primary">Open books</a>
           </app-guru-card>
         </div>
+        <div class="col-md-8">
+          <app-guru-card title="Reading stats">
+            @if (stats()) {
+              <p class="mb-1">{{ stats()!.publishedLive }} live · {{ stats()!.takenDown }} taken down</p>
+              <p class="mb-1">{{ stats()!.readers }} readers · {{ stats()!.opens }} opens</p>
+              <p class="mb-0">Average completion {{ stats()!.averageCompletionPercent === null ? 'Not measured' : stats()!.averageCompletionPercent + '%' }}</p>
+            } @else {
+              <p class="text-muted mb-0">No reading stats yet.</p>
+            }
+          </app-guru-card>
+        </div>
         <div class="col-md-4">
           <app-guru-card title="Team">
             <p class="mb-2">Invite an editor to prepare books, or a viewer who can look but not change them.</p>
@@ -293,8 +305,10 @@ export class PublisherResetPasswordComponent {
 })
 export class PublisherHomeComponent implements OnInit {
   private publishers = inject(PublisherService);
+  private booksApi = inject(PublisherBookService);
   loading = signal(true);
   session = signal<PublisherSession | null>(null);
+  stats = signal<PublisherHouseStats | null>(null);
 
   logo(path: string | null): string {
     return resolveUploadUrl(path || undefined);
@@ -331,6 +345,10 @@ export class PublisherHomeComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
+    });
+    this.booksApi.stats().subscribe({
+      next: (stats) => this.stats.set(stats),
+      error: () => this.stats.set(null),
     });
   }
 }

@@ -12,6 +12,7 @@ import { ReaderReviewsComponent } from '../reviews/reader-reviews.components';
 import { Book } from '../../core/models/book.model';
 import { formatDate, getAuthorName, hasLockedBookAccess, isFutureDate, resolveUploadUrl } from '../../core/utils/helpers';
 import { SearchService } from '../../core/services/domain.service';
+import { ToastService } from '../../shared/services/toast.service';
 
 @Component({
   selector: 'app-book-list',
@@ -128,7 +129,11 @@ export class BookListComponent implements OnInit {
             @if (auth.isAuthenticated() && !auth.isGuest() && !isComingSoon) {
               <button class="btn btn-outline-danger" (click)="toggleLike()">{{ liked() ? 'Unlike' : 'Like' }}</button>
             }
+            <button class="btn btn-outline-secondary" type="button" (click)="share()">Share</button>
           </div>
+          @if (shareLink()) {
+            <input id="share-link-field" class="form-control mt-2" readonly [value]="shareLink()" />
+          }
         </div>
       </div>
       <div class="mt-4">
@@ -144,7 +149,9 @@ export class BookDetailComponent implements OnInit {
   private userService = inject(UserService);
   private subscriptionService = inject(SubscriptionService);
   auth = inject(AuthService);
+  private toast = inject(ToastService);
   loading = signal(true);
+  shareLink = signal('');
   book = signal<Book | null>(null);
   preview = signal('');
   liked = signal(false);
@@ -190,12 +197,14 @@ export class BookDetailComponent implements OnInit {
         this.book.set(b);
         this.loading.set(false);
         this.evaluateAccess(b);
+        if (this.auth.isAuthenticated() && !this.auth.isGuest()) {
+          this.userService.getLikes().subscribe((r) => this.liked.set(r.items.some((x) => x._id === b._id)));
+        }
       },
       error: () => this.loading.set(false),
     });
     this.bookService.getPreview(id).subscribe((p) => this.preview.set(p.shortStory || ''));
     if (this.auth.isAuthenticated() && !this.auth.isGuest()) {
-      this.userService.getLikes().subscribe((r) => this.liked.set(r.items.some((x) => x._id === id)));
       this.subscriptionService.getMySubscription().subscribe({
         next: (sub) => {
           this.hasUnlock.set(hasLockedBookAccess(sub));
@@ -206,6 +215,29 @@ export class BookDetailComponent implements OnInit {
         },
         error: () => this.subscriptionChecked.set(true),
       });
+    }
+  }
+
+  async share(): Promise<void> {
+    const book = this.book();
+    if (!book?.slug) return;
+    const url = `${location.origin}/books/${book.slug}`;
+    const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
+    if (typeof nav.share === 'function') {
+      try {
+        await nav.share({ title: book.title, url });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      this.shareLink.set('');
+      this.toast.success('Link copied');
+    } catch {
+      this.shareLink.set(url);
+      setTimeout(() => document.getElementById('share-link-field')?.focus(), 0);
     }
   }
 

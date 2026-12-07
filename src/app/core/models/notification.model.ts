@@ -132,3 +132,47 @@ export interface CreateNotificationDto {
   body: string;
   type?: NotificationType;
 }
+
+export interface ReadingStatsBook {
+  bookId: string;
+  title: string;
+  seconds: number;
+  percentComplete: number | null;
+}
+
+export interface ReadingStats {
+  timezone: 'UTC';
+  todaySeconds: number;
+  weekSeconds: number;
+  allTimeSeconds: number;
+  booksInProgress: number;
+  booksCompleted: number;
+  currentStreakDays: number;
+  longestStreakDays: number;
+  books: ReadingStatsBook[];
+}
+
+export interface DailyReadingStats {
+  timezone: 'UTC';
+  from: string;
+  to: string;
+  days: { date: string; seconds: number; booksTouched: number }[];
+}
+
+export interface ReaderBadge {
+  key: string;
+  title: string;
+  requirement: string;
+  awardedAt: string | null;
+}
+
+export interface BookNote {
+  _id: string;
+  bookId: string;
+  pageNumber: number | null;
+  body: string;
+  quote?: string | null;
+  anchor?: string | null;
+  bookTitle?: string;
+  updatedAt?: string;
+}

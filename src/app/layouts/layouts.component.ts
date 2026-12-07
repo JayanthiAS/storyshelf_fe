@@ -138,6 +138,8 @@ export class AdminLayoutComponent {
     { label: 'Dashboard', route: '/admin', icon: 'icofont icofont-home' },
     { label: 'Users', route: '/admin/users', icon: 'icofont icofont-users' },
     { label: 'Books', route: '/admin/books', icon: 'icofont icofont-book' },
+    { label: 'Collections', route: '/admin/collections', icon: 'icofont icofont-listing-box' },
+    { label: 'Coupons', route: '/admin/coupons', icon: 'icofont icofont-ticket' },
     { label: 'Authors', route: '/admin/authors', icon: 'icofont icofont-user-alt-3' },
     { label: 'Genres', route: '/admin/genres', icon: 'icofont icofont-tags' },
     { label: 'Series', route: '/admin/series', icon: 'icofont icofont-library' },

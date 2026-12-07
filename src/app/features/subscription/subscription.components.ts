@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SubscriptionService } from '../../core/services/subscription.service';
@@ -7,6 +8,9 @@ import { UserService } from '../../core/services/domain.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { PlanCardComponent } from '../../shared/components/shared.components';
 import { GuruCardComponent, SpinnerComponent, EmptyStateComponent } from '../../shared/layout/layout.components';
+import { ReadingService } from '../../core/services/domain.service';
+import { ReaderBadge, ReadingStats } from '../../core/models/notification.model';
+import { BadgeListComponent, formatReadingTime } from '../reading/reader-insights.components';
 import { ToastService } from '../../shared/services/toast.service';
 import { SubscriptionPlan } from '../../core/models/subscription-plan.model';
 import { SubscriptionMeResponse } from '../../core/models/subscription.model';
@@ -25,6 +29,11 @@ import { BookCardComponent } from '../../shared/components/shared.components';
   template: `
     <h2 class="mb-4 text-center">Choose Your Plan</h2>
     @if (loading()) { <app-spinner /> } @else {
+      <div class="mx-auto mb-4" style="max-width: 420px">
+        <label class="form-label" for="promo-code">Promotion code</label>
+        <input id="promo-code" class="form-control" [value]="couponCode()" (input)="couponCode.set($any($event.target).value); couponError.set('')" placeholder="Optional" />
+        @if (couponError()) { <div class="text-danger small mt-1">{{ couponError() }}</div> }
+      </div>
       <div class="row g-4 justify-content-center">
         @for (plan of plans(); track plan._id) {
           <div class="col-md-4">
@@ -48,6 +57,8 @@ export class PricingComponent implements OnInit {
   private toast = inject(ToastService);
   loading = signal(true);
   checkoutLoading = signal(false);
+  couponCode = signal('');
+  couponError = signal('');
   plans = signal<SubscriptionPlan[]>([]);
   currentPlanId = signal<string | null>(null);
   currentPlanPrice = signal<number | null>(null);
@@ -90,9 +101,17 @@ export class PricingComponent implements OnInit {
       return;
     }
     this.checkoutLoading.set(true);
-    this.subService.checkout(plan._id).subscribe({
+    this.couponError.set('');
+    const code = this.couponCode().trim();
+    this.subService.checkout(plan._id, code || undefined).subscribe({
       next: (r) => { window.location.href = r.url; },
-      error: () => this.checkoutLoading.set(false),
+      error: (error: HttpErrorResponse) => {
+        this.checkoutLoading.set(false);
+        if (error.error?.code === 'COUPON_INVALID') {
+          const message = error.error?.message;
+          this.couponError.set(typeof message === 'string' ? message : 'That coupon cannot be applied.');
+        }
+      },
     });
   }
 
@@ -179,7 +198,7 @@ export class SubscriptionCancelComponent {}
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, GuruCardComponent, SpinnerComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, GuruCardComponent, SpinnerComponent, BadgeListComponent],
   template: `
     <h2 class="mb-4">My Account</h2>
     @if (loading()) { <app-spinner /> } @else {
@@ -228,9 +247,27 @@ export class SubscriptionCancelComponent {}
               </div>
             }
           </app-guru-card>
+          <app-guru-card title="Reading">
+            @if (statsError()) {
+              <p class="text-muted">Reading statistics could not be loaded.</p>
+              <button class="btn btn-sm btn-outline-secondary" type="button" (click)="loadStats()">Retry</button>
+            } @else if (stats()) {
+              <p class="mb-1">Today {{ time(stats()!.todaySeconds) }} · This week {{ time(stats()!.weekSeconds) }} · All time {{ time(stats()!.allTimeSeconds) }}</p>
+              <p class="mb-1">{{ stats()!.booksInProgress }} in progress · {{ stats()!.booksCompleted }} finished · {{ stats()!.currentStreakDays }} day streak</p>
+              <p class="mb-2">{{ earnedBadges() }} badges earned</p>
+              <app-badge-list [badges]="badges()" />
+            }
+            <div class="d-flex gap-3 mt-3">
+              <a routerLink="/reading/stats">Statistics</a>
+              <a routerLink="/account/notes">Notes</a>
+              <a routerLink="/reading">Continue reading</a>
+            </div>
+          </app-guru-card>
           <app-guru-card title="Quick Links">
             <a routerLink="/account/likes" class="d-block mb-2">Liked Books</a>
+            <a routerLink="/account/notes" class="d-block mb-2">Personal notes</a>
             <a routerLink="/reading" class="d-block mb-2">Continue Reading</a>
+            <a routerLink="/reading/stats" class="d-block mb-2">Reading statistics</a>
             <a routerLink="/notifications" class="d-block mb-2">Notifications</a>
             <a routerLink="/recommendations" class="d-block mb-2">Recommendations</a>
             <button class="btn btn-outline-danger btn-sm mt-2" (click)="deleteAccount()">Delete Account</button>
@@ -243,9 +280,14 @@ export class SubscriptionCancelComponent {}
 export class AccountComponent implements OnInit {
   private userService = inject(UserService);
   private subService = inject(SubscriptionService);
+  private readingService = inject(ReadingService);
   private fb = inject(FormBuilder);
   private toast = inject(ToastService);
   loading = signal(true);
+  stats = signal<ReadingStats | null>(null);
+  statsError = signal(false);
+  badges = signal<ReaderBadge[]>([]);
+  time = formatReadingTime;
   subscription = signal<(SubscriptionMeResponse & { plan: SubscriptionPlan }) | null>(null);
   subStatus = signal('');
   formatDate = formatDate;
@@ -253,10 +295,27 @@ export class AccountComponent implements OnInit {
 
   ngOnInit(): void {
     this.userService.getMe().subscribe((u) => this.profileForm.patchValue({ firstName: u.firstName, lastName: u.lastName }));
+    this.loadStats();
     this.subService.getMySubscription().subscribe((r) => {
       this.subscription.set(r as never);
       this.subStatus.set(r.subscription.status);
       this.loading.set(false);
+    });
+  }
+
+  earnedBadges(): number {
+    return this.badges().filter((badge) => badge.awardedAt).length;
+  }
+
+  loadStats(): void {
+    this.statsError.set(false);
+    this.readingService.getStats().subscribe({
+      next: (stats) => this.stats.set(stats),
+      error: () => this.statsError.set(true),
+    });
+    this.readingService.getBadges().subscribe({
+      next: (badges) => this.badges.set(badges),
+      error: () => this.badges.set([]),
     });
   }
 

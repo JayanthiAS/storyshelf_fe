@@ -9,6 +9,7 @@ import { SubscriptionService } from '../../core/services/subscription.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { GuruCardComponent, SpinnerComponent, PaginationComponent, EmptyStateComponent, BreadcrumbComponent } from '../../shared/layout/layout.components';
 import { FileUploadComponent } from '../../shared/components/shared.components';
+import { BookHistoryComponent } from '../books/book-history.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { DashboardStats, DashboardAnalytics, AnalyticsGranularity, AnalyticsPoint, AnalyticsComparison, RecentActivity, Notification, BroadcastNotificationDto } from '../../core/models/notification.model';
 import { User } from '../../core/models/user.model';
@@ -408,7 +409,7 @@ export class AdminBooksComponent implements OnInit {
 @Component({
   selector: 'app-admin-book-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, GuruCardComponent, FileUploadComponent, SpinnerComponent],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, GuruCardComponent, FileUploadComponent, SpinnerComponent, BookHistoryComponent],
   template: `
     <h2 class="mb-4">{{ isEdit ? 'Edit Book' : 'Create Book' }}</h2>
     <div class="row">
@@ -457,6 +458,7 @@ export class AdminBooksComponent implements OnInit {
             <button class="btn btn-outline-warning w-100 mb-2" (click)="toggleLock()">{{ book()?.isLocked ? 'Unlock' : 'Lock' }}</button>
             <button class="btn btn-outline-danger w-100" (click)="deleteBook()">Delete</button>
           </app-guru-card>
+          @if (book()) { <app-book-history [bookId]="book()!._id" scope="admin" /> }
         </div>
       }
     </div>
