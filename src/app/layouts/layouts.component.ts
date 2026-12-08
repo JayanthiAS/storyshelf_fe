@@ -138,6 +138,7 @@ export class AdminLayoutComponent {
     { label: 'Dashboard', route: '/admin', icon: 'icofont icofont-home' },
     { label: 'Users', route: '/admin/users', icon: 'icofont icofont-users' },
     { label: 'Books', route: '/admin/books', icon: 'icofont icofont-book' },
+    { label: 'Quizzes', route: '/admin/quizzes', icon: 'icofont icofont-question-circle' },
     { label: 'Collections', route: '/admin/collections', icon: 'icofont icofont-listing-box' },
     { label: 'Coupons', route: '/admin/coupons', icon: 'icofont icofont-ticket' },
     { label: 'Authors', route: '/admin/authors', icon: 'icofont icofont-user-alt-3' },
@@ -213,6 +214,7 @@ export class PublisherLayoutComponent implements OnInit, OnDestroy {
   menuItems: AdminMenuItem[] = [
     { label: 'Home', route: '/publisher', icon: 'icofont icofont-home' },
     { label: 'Books', route: '/publisher/books', icon: 'icofont icofont-book' },
+    { label: 'Quizzes', route: '/publisher/quizzes', icon: 'icofont icofont-question-circle' },
     { label: 'Reader reviews', route: '/publisher/reader-reviews', icon: 'icofont icofont-comment' },
     { label: 'Notifications', route: '/publisher/notifications', icon: 'icofont icofont-notification' },
     { label: 'Team', route: '/publisher/team', icon: 'icofont icofont-users-social' },

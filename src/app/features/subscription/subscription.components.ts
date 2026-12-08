@@ -265,6 +265,7 @@ export class SubscriptionCancelComponent {}
           </app-guru-card>
           <app-guru-card title="Quick Links">
             <a routerLink="/account/likes" class="d-block mb-2">Liked Books</a>
+            <a routerLink="/account/quizzes" class="d-block mb-2">Quiz history</a>
             <a routerLink="/account/notes" class="d-block mb-2">Personal notes</a>
             <a routerLink="/reading" class="d-block mb-2">Continue Reading</a>
             <a routerLink="/reading/stats" class="d-block mb-2">Reading statistics</a>
